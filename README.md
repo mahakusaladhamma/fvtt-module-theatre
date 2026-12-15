@@ -8,7 +8,7 @@ After the first successful [release](https://github.com/mahakusaladhamma/fvtt-mo
 
 1. Use the GM toolbar at the top of the screen. The masks button collapses it. Switch between Classic and the four new modes with the cast in place. The old chat menu is hidden.
 2. Select Cinematic or Profile for silent scenes. Visual Novel shows the focused actor's line. Profile Dialogue keeps each actor's last line beside their portrait.
-3. Open the people button, choose a world actor, then add, remove or focus them. Type a line and press Ctrl+Enter. Sending from this panel enables dialogue. The API respects the current mode.
+3. Drag a world actor from the Actors directory onto the drop area below the toolbar. Alternatively, open the people button, choose a world actor, then add, remove or focus them. Type a line and press Ctrl+Enter. Sending from this panel enables dialogue. The API respects the current mode.
 4. The signature toggles labels for the entire directed cast, including previous reveal overrides. Classic has a separate world setting for portrait names. Neither control masks chat, actor permissions, file paths or other modules. Use neutral filenames for secret NPCs.
 5. The eye hides the presentation without clearing it. The broom clears the directed cast and lines. Settings and cast persist for reconnects. Coordinate between GMs to avoid concurrent changes.
 6. Use the gear to apply global or actor-specific appearance changes. Reset removes the selected scope's overrides. Use transparent PNG or WebP art in the Theatre base insert or actor portrait.

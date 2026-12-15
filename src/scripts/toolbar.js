@@ -1,3 +1,4 @@
+import { bindDropZone } from "./interaction.js";
 import { appearance } from "./appearance.js";
 import { modes, el } from "./director.js";
 
@@ -16,6 +17,9 @@ export function toolbar(api, read) {
     };
     const tools = el(bar,"div","tools");
     const panel = el(bar,"div","controls");
+    const zone = el(bar,"div","drop-actor",game.i18n.lang === "de"
+        ? "+ Actor auf die Bühne ziehen" : "+ Drop actor onto stage");
+    bindDropZone(zone,api);
     const stage = el(bar,"div","cast-editor");
     stage.hidden = true;
     const toggle = button(tools,"Theatre","masks-theater",() => {

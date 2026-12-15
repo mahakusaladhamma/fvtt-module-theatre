@@ -1,3 +1,4 @@
+import { actorContext } from "./scripts/interaction.js";
 import { classicBridge } from "./scripts/classic-bridge.js";
 import { TheatreHelpers } from "./scripts/theatre-helpers.js";
 import { install } from "./scripts/director.js";
@@ -529,26 +530,8 @@ Hooks.on("getActorContextOptions", async (app, menuItems) => {
     if (!game.user.isGM && game.settings.get(CONSTANTS.MODULE_ID, "gmOnly")) {
         return;
     }
-    const getActorData = (target) => {
-        return game.actors.get($(target).data("entry-id"));
-    };
-
-    menuItems.splice(
-        3,
-        0,
-        {
-            name: "Theatre.UI.Config.AddToStage",
-            condition: (target) => !Theatre.isActorStaged(getActorData(target)),
-            icon: '<i class="fas fa-theater-masks"></i>',
-            callback: (target) => Theatre.addToNavBar(getActorData(target)),
-        },
-        {
-            name: "Theatre.UI.Config.RemoveFromStage",
-            condition: (target) => Theatre.isActorStaged(getActorData(target)),
-            icon: '<i class="fas fa-theater-masks"></i>',
-            callback: (target) => Theatre.removeFromNavBar(getActorData(target)),
-        },
-    );
+    const generation = game.release?.generation ?? parseInt(game.version,10);
+    menuItems.splice(3, 0, ...actorContext(generation, Theatre, game.actors));
 });
 
 // Fixed global singleton/global object

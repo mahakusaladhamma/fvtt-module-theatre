@@ -43,3 +43,19 @@ body.theatre-modern-controls :is(.theatre-control-group,.theatre-control-button-
 }
 #theatre-scene { z-index: 99; }
 #theatre-director { z-index: 100; }
+
+#theatre-director .drop-actor {
+    margin:5px auto 0; min-width:min(260px,90vw); padding:20px 12px;
+    text-align:center; font-weight:600; color:#e4e9f2;
+    border:1px dashed #8d99af; border-radius:10px; background:#141a26f5;
+    box-shadow:0 6px 16px #0005;
+}
+#theatre-director .drop-actor.over {
+    border-color:#ffd08a; background:#493a25f7; color:#ffe2ae;
+}
+#theatre-scene.cinematic .cast { position:relative }
+#theatre-scene.cinematic .cast[hidden] { display:none !important }
+#theatre-scene.cinematic .role { transition:filter 200ms ease }
+@media (prefers-reduced-motion: reduce) {
+    #theatre-scene .role, #theatre-scene.cinematic .role { transition:none }
+}

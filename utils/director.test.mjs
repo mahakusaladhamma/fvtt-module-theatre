@@ -144,3 +144,98 @@ test("departing and replayed docks cannot duplicate the directed cast",async () 
     await api.setDialogueVisible(true);
     assert.deepEqual(api.getPresentation().cast.map(c=>c.id),["1"]);
 });
+
+import { actorContext, bindDropZone } from "../src/scripts/interaction.js";
+
+test("v13 and v14 context entries use the correct row and signature", () => {
+    const actors = new Map([["1",{id:"1"}]]);
+    const row = {dataset:{entryId:"1"}};
+    const staged = new Set();
+    const theatre = {isActorStaged:a=>staged.has(a),addToNavBar:a=>staged.add(a),removeFromNavBar:a=>staged.delete(a)};
+    const [add,remove] = actorContext(14,theatre,actors);
+    assert.deepEqual(Object.keys(add).sort(),["icon","label","onClick","visible"]);
+    assert.ok(add.visible(row));
+    add.onClick({},row);
+    assert.ok(remove.visible(row));
+    remove.onClick({},row);
+    const [old] = actorContext(13,theatre,actors);
+    assert.ok(old.condition([row]));
+    old.callback([row]);
+    assert.ok(!old.condition([row]));
+});
+
+test("drop zone handles world actors, duplicates, cancellation and non-GMs", () => {
+    function events() {
+        const callbacks = {};
+        return {
+            addEventListener(k,fn) { (callbacks[k] ??= []).push(fn); },
+            fire(k,e={}) { callbacks[k].forEach(fn=>fn(e)); }
+        };
+    }
+    const host = events(), zone = events(), classes = new Set();
+    zone.classList = {add:c=>classes.add(c),remove:c=>classes.delete(c)};
+    zone.contains = target => target === zone;
+    const actors = new Map([["1",{id:"1"}]]);
+    globalThis.game = {actors,user:{isGM:true}};
+    const added = [];
+    bindDropZone(zone,{isActorStaged:a=>added.includes(a.id),stageActor:async id=>added.push(id)},host);
+    const row = {dataset:{entryId:"1"},closest:()=>row};
+    const e = {target:row,preventDefault(){},stopPropagation(){},
+        dataTransfer:{getData:()=>JSON.stringify({type:"Actor",uuid:"Actor.1"})}};
+    assert.ok(zone.hidden);
+    host.fire("dragstart",e);
+    assert.equal(zone.hidden,false);
+    zone.fire("dragover",e);
+    assert.ok(classes.has("over"));
+    host.fire("dragend");
+    assert.ok(zone.hidden && !classes.size);
+    for(let i=0;i<2;i++) {
+        host.fire("dragstart",e);
+        host.fire("drop",{...e,target:zone});
+        assert.ok(zone.hidden);
+    }
+    assert.deepEqual(added,["1"]);
+    host.fire("dragstart",{...e,dataTransfer:{getData:()=>'{"type":"Item"}'}});
+    assert.ok(zone.hidden);
+    game.user.isGM = false;
+    host.fire("dragstart",e);
+    assert.ok(zone.hidden);
+});
+
+test("cinematic keeps nodes across focus, moves, exits and interrupted curtain", () => {
+    const animations = [];
+    const node = () => ({
+        children:[],style:{setProperty(k,v){this[k]=v;}},setAttribute(){},
+        append(child){child.parent=this;this.children.push(child);},
+        remove(){this.parent.children.splice(this.parent.children.indexOf(this),1);},
+        insertBefore(child,before){child.remove();this.children.splice(this.children.indexOf(before),0,child);},
+        replaceChildren(){this.children=[];},
+        getBoundingClientRect(){return {width:90,left:this.parent ? this.parent.children.indexOf(this)*100 : 0};},
+        animate(frames,{duration}) {
+            const a = {duration,cancel(){this.cancelled=true;}};
+            animations.push(a);
+            return a;
+        }
+    });
+    globalThis.document = {body:{classList:{toggle(){}}},createElement:node};
+    const root = node(), state = {...initial,mode:"cinematic",cast:[{id:"1",image:"a.png"},{id:"2",image:"b.webp"}]};
+    render(root,state);
+    const row = root.children[0], first = row.children[0];
+    render(root,{...state,focus:"2"});
+    render(root,state);
+    assert.equal(row.children[0],first);
+    assert.deepEqual(animations.map(a=>a.duration),[450,450]);
+    state.cast.reverse();
+    render(root,state);
+    assert.equal(animations.filter(a=>a.duration===350).length,2);
+    state.cast.pop();
+    render(root,state);
+    animations.find(a=>a.duration===300).onfinish();
+    assert.equal(row.children.length,1);
+    render(root,{...state,visible:false});
+    const curtain = animations.at(-1);
+    assert.equal(curtain.duration,400);
+    render(root,state);
+    assert.ok(curtain.cancelled && !row.hidden);
+    assert.equal(animations.filter(a=>a.duration===450).length,2);
+});

@@ -1,3 +1,9 @@
+## 3.8.2 – Stage Interaction & Cinematic Polish
+
+- Drop world actors from the Actors directory onto the GM toolbar in any mode. Cancel or drop outside to dismiss.
+- Cinematic now retains portrait elements between updates. Enter in 450 ms, exit in 300 ms, reposition in 350 ms, change speaker brightness in 200 ms and fade the stage out in 400 ms. Reduced motion is respected.
+- Use the correct v14 actor context menu callbacks and retain the v13 entries. Log both alignment changes at debug level.
+
 ## 3.8.1
 
 - Carry active portraits and speaker focus between Classic and all four Director layouts.

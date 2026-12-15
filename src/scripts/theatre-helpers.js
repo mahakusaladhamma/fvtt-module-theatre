@@ -59,7 +59,7 @@ export class TheatreHelpers {
                     Theatre.instance.theatreBar.offsetWidth / 2,
                 );
                 if (leftPos + insert.dockContainer.width / 2 > Theatre.instance.theatreBar.offsetWidth / 2) {
-                    Logger.log("swapping " + insert.name + " to right alignment from left");
+                    Logger.debug("swapping " + insert.name + " to right alignment from left");
                     insert.exitOrientation = "right";
                 }
             } else {

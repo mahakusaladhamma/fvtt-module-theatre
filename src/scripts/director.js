@@ -1,3 +1,4 @@
+import { cinematic } from "./cinematic.js";
 import { normalize, paint } from "./appearance.js";
 import { toolbar } from "./toolbar.js";
 export const modes = {
@@ -119,9 +120,10 @@ export function el(parent, tag, cls, text) {
 }
 
 export function render(root,s) {
-    root.replaceChildren();
     document.body.classList.toggle("theatre-curtain",!s.visible);
     document.body.classList.toggle("theatre-directed", s.mode !== "classic");
+    if (cinematic(root,s,el)) return;
+    root.replaceChildren();
     if (s.mode === "classic" || !s.visible || !s.cast.length) return;
     const profiles = s.mode.startsWith("profile");
     root.className = profiles ? "profiles" : "wide";
