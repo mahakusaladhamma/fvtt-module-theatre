@@ -15,23 +15,36 @@ function actorFor(ref) {
     return matches[0];
 }
 
-function stage(s, ref) {
+function stage(s, ref, classic = false) {
     const actor = actorFor(ref);
-    if (s.mode === "classic") s.mode = "cinematic";
+    if (!classic && s.mode === "classic") s.mode = "cinematic";
     let card = s.cast.find(c => c.id === actor.id);
     if (!card) {
-        card = {id:actor.id, image:actor.flags?.theatre?.baseinsert || actor.img};
+        card = {id:actor.id, image:actor.flags?.theatre?.baseinsert || actor.img || "icons/svg/mystery-man.svg"};
         s.cast.push(card);
     }
     return card;
 }
 
-export function createDirector(read, write) {
+export function createDirector(read, write, bridge) {
     let queue = Promise.resolve();
     function edit(change) {
         const job = queue.then(async () => {
             if (!game.user.isGM) throw Error("Only a GM can direct Theatre.");
             const s = structuredClone(read());
+            const wasClassic = bridge && s.mode === "classic";
+            if (wasClassic) {
+                const {ids,focus} = bridge.snapshot();
+                const previous = s.cast;
+                s.cast = [];
+                for (const id of ids) {
+                    const card = stage(s,id,true);
+                    const last = previous.find(c => c.id === id);
+                    if (last?.text) Object.assign(card,{text:last.text,reveal:last.reveal});
+                }
+                s.focus = ids.includes(focus) ? focus : null;
+                s.names = game.settings?.get("theatre","showPortraitNames") ?? s.names;
+            }
             change(s);
             for (const card of s.cast) {
                 delete card.label;
@@ -40,7 +53,11 @@ export function createDirector(read, write) {
                     card.label = a?.flags?.theatre?.name || a?.name || "";
                 }
             }
+            if (bridge && s.mode === "classic" && game.settings &&
+                game.settings.get("theatre","showPortraitNames") !== s.names)
+                await game.settings.set("theatre","showPortraitNames",s.names);
             await write(s);
+            if (bridge && s.mode === "classic") await bridge.reconcile(s);
         });
         queue = job.catch(() => {});
         return job;
@@ -75,14 +92,14 @@ export function createDirector(read, write) {
         }),
         setVisible: value => edit(s => { s.visible = Boolean(value); }),
         setHighlight: value => edit(s => { s.highlight = Boolean(value); }),
-        focusActor: ref => edit(s => { s.focus = ref == null ? null : stage(s,ref).id; }),
+        focusActor: ref => edit(s => { s.focus = ref == null ? null : stage(s,ref,Boolean(bridge)).id; }),
         unstageActor: ref => edit(s => {
             const id = s.cast.find(c => c.id === ref)?.id ?? actorFor(ref).id;
             s.cast = s.cast.filter(c => c.id !== id);
             if (s.focus === id) s.focus = null;
         }),
         clearCast: () => edit(s => { s.cast = []; s.focus = null; }),
-        stageActor: ref => edit(s => { stage(s,ref); }),
+        stageActor: ref => edit(s => { stage(s,ref,Boolean(bridge)); }),
         speak: (ref,{text,revealName}={}) => edit(s => {
             if (typeof text !== "string" || !text.trim()) throw Error("Enter dialogue first.");
             const c = stage(s,ref);
@@ -130,7 +147,7 @@ export function render(root,s) {
     }
 }
 
-export function install(api) {
+export function install(api,bridge) {
     let root, refresh;
     const read = () => game.settings.get("theatre","direction");
     Hooks.once("init", () => game.settings.register("theatre","direction", {
@@ -141,8 +158,22 @@ export function install(api) {
         root = el(document.body,"section","");
         root.id = "theatre-scene";
         root.setAttribute("aria-live","polite");
-        Object.assign(api,createDirector(read,s => game.settings.set("theatre","direction",s)));
+        Object.assign(api,createDirector(read,async s => {
+            await game.settings.set("theatre","direction",s);
+            // An unchanged world setting does not necessarily fire onChange.
+            render(root,s);
+            refresh?.();
+        },bridge));
+        if (game.user.isGM) {
+            api.addToNavBar = actor => api.stageActor(actor);
+            api.removeFromNavBar = actor => api.unstageActor(actor);
+            api.isActorStaged = actor => read().mode === "classic"
+                ? bridge.snapshot().ids.includes(actor?.id)
+                : read().cast.some(card => card.id === actor?.id);
+            api.clearStage = () => api.clearCast();
+        }
         if (game.user.isGM) refresh = toolbar(api,read);
         render(root,read());
+        document.body.classList.add("theatre-modern-controls");
     });
 }

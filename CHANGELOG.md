@@ -1,3 +1,10 @@
+## 3.8.1
+
+- Carry active portraits and speaker focus between Classic and all four Director layouts.
+- Use one GM toolbar for staging, removing, focusing and clearing. Hide the legacy chat controls when Director is ready.
+- Treat duplicate Classic entry events as idempotent and wait for outgoing portraits before re-entry.
+- Open the cast selector when switching to an empty layout. Mirror public GM in-character lines for staged actors.
+
 ## 3.8.0
 
 Customize the cast or individual actors with Neutral and Gothic themes, cropping, zoom, alignment, shadows, text and panel controls. Reset an actor to inherit the current cast defaults.

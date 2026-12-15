@@ -36,3 +36,10 @@
 #theatre-appearance label { display:grid; grid-template-columns:1fr 110px; align-items:center; margin:5px 0 }
 #theatre-appearance :is(input,select,button) { color:white; background:#303948; border:1px solid #ffffff24 }
 #theatre-appearance::backdrop { background:#0005 }
+
+/* Classic still uses these elements internally for controls and chat state. */
+body.theatre-modern-controls :is(.theatre-control-group,.theatre-control-button-bar,.theatre-control-chat-cover-wrapper,.theatre-control-chat-cover,.theatre-emote-menu) {
+    display:none !important;
+}
+#theatre-scene { z-index: 99; }
+#theatre-director { z-index: 100; }

@@ -6,7 +6,7 @@ After the first successful [release](https://github.com/mahakusaladhamma/fvtt-mo
 
 ## Directing a scene
 
-1. As GM, open the masks button at the top of the screen. Classic uses the existing Theatre Inserts stage. The four new modes share a separate cast.
+1. Use the GM toolbar at the top of the screen. The masks button collapses it. Switch between Classic and the four new modes with the cast in place. The old chat menu is hidden.
 2. Select Cinematic or Profile for silent scenes. Visual Novel shows the focused actor's line. Profile Dialogue keeps each actor's last line beside their portrait.
 3. Open the people button, choose a world actor, then add, remove or focus them. Type a line and press Ctrl+Enter. Sending from this panel enables dialogue. The API respects the current mode.
 4. The signature toggles labels for the entire directed cast, including previous reveal overrides. Classic has a separate world setting for portrait names. Neither control masks chat, actor permissions, file paths or other modules. Use neutral filenames for secret NPCs.
@@ -29,7 +29,7 @@ await t.setAppearance({theme: "Gothic", opacity: 85});
 await t.setAppearance({zoom: 120, x: 50, y: 30, crop: true}, "Guest");
 ```
 
-Other methods include `getPresentation()`, `setHighlight(bool)`, `setVisible(bool)`, `clearDialogue()`, `unstageActor(ref)`, `clearCast()` and `setAppearance(null, ref)`. The original `clearStage()` is for Classic.
+Other methods include `getPresentation()`, `setHighlight(bool)`, `setVisible(bool)`, `clearDialogue()`, `unstageActor(ref)`, `clearCast()` and `setAppearance(null, ref)`. For the GM, `clearStage()` also clears the current cast.
 
 ## Release checks
 

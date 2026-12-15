@@ -1,3 +1,5 @@
+import { classicBridge } from "./scripts/classic-bridge.js";
+import { TheatreHelpers } from "./scripts/theatre-helpers.js";
 import { install } from "./scripts/director.js";
 import API from "./scripts/API/api.js";
 import KHelpers from "./scripts/KHelpers.js";
@@ -7,7 +9,7 @@ import { registerKeybindings } from "./scripts/settings.js";
 import Logger from "./scripts/lib/Logger.js";
 import { setupSpotlightSearch } from "./scripts/spotlight-integration.js";
 
-install(API);
+install(API, classicBridge(Theatre, actor => TheatreHelpers.addToNavBar(actor)));
 
 /**
  * Concat helper
@@ -199,6 +201,8 @@ Hooks.on("preCreateChatMessage", function (chatMessage, data) {
     if (!Theatre.instance) {
         return;
     }
+    // Never let an invisible Classic speaker replace the current chat alias.
+    if (API.getPresentation && API.getPresentation().mode !== "classic") return;
     if (chatMessage.rolls.length) {
         return;
     }
@@ -331,6 +335,17 @@ Hooks.on("createChatMessage", function (chatEntity, _, userId) {
     textContent = txtTemp.textContent || "";
     // Slash commands may arrive HTML-wrapped on V14; check after strip
     if (!textContent || textContent.trimStart().startsWith("/")) {
+        return;
+    }
+    const scene = API.getPresentation?.();
+    if (scene && scene.mode !== "classic") {
+        // Only mirror public in-character lines from this GM for a staged actor.
+        const id = chatData.speaker?.actor;
+        if (game.user.isGM && userId === game.user.id && scene.visible &&
+            !chatData.blind && !chatData.whisper?.length && chatData.isContentVisible !== false &&
+            chatData.style === CONST.CHAT_MESSAGE_STYLES.IC && scene.cast.some(c => c.id === id)) {
+            API.speak(id,{text:textContent}).catch(e => ui.notifications.warn(e.message));
+        }
         return;
     }
     if (textBox) {

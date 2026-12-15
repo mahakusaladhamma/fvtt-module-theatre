@@ -89,3 +89,58 @@ test("rejected writes do not leave a partial stage",async () => {
     api.getPresentation().cast.pop();
     assert.equal(read().cast.length,1);
 });
+
+import { classicBridge } from "../src/scripts/classic-bridge.js";
+
+function connected() {
+    scene();
+    let state = structuredClone(initial);
+    const calls = [];
+    const dock = id => ({imgId:"theatre-"+id,label:{}});
+    const classic = {
+        speakingAs:"theatre-2", portraitDocks:[dock("1"),dock("2")],
+        getNavItemById: () => true,
+        getInsertById(id) { return this.portraitDocks.find(d=>d.imgId===id); },
+        removeInsertById(id) { calls.push("remove "+id); this.portraitDocks = this.portraitDocks.filter(d=>d.imgId!==id); },
+        _getInsertParamsFromActorId(id) { return {src:id+".png"}; },
+        _getInitialEmotionSetFromInsertParams() { return {}; },
+        injectRightPortrait(src,name,id) { calls.push("add "+id); this.portraitDocks.push(dock(id.slice(8))); },
+        activateInsertById(id) { this.speakingAs = id; calls.push("focus "+id); }
+    };
+    const bridge = classicBridge({instance:classic});
+    const api = createDirector(()=>state,async s=>{state=structuredClone(s);},bridge);
+    return {api,classic,calls};
+}
+
+test("Classic actors survive all four switches without duplicate enters",async () => {
+    const {api,calls} = connected();
+    for (const mode of ["cinematic","visual-novel","profile","profile-dialogue","classic"]) {
+        await api.setMode(mode);
+        assert.deepEqual(api.getPresentation().cast.map(c=>c.id),["1","2"]);
+        assert.equal(api.getPresentation().focus,"2");
+    }
+    assert.deepEqual(calls,[]);
+});
+
+test("one toolbar adds, focuses and clears in Classic, then reconciles changes",async () => {
+    const {api,classic,calls} = connected();
+    await api.clearCast();
+    await api.stageActor("1");
+    await api.stageActor("1");
+    await api.focusActor("1");
+    assert.equal(api.getPresentation().mode,"classic");
+    assert.deepEqual(calls,["remove theatre-1","remove theatre-2","add theatre-1","focus theatre-1"]);
+    await api.setMode("profile");
+    await api.unstageActor("1");
+    await api.stageActor("2");
+    await api.setMode("classic");
+    assert.deepEqual(classic.portraitDocks.map(d=>d.imgId),["theatre-2"]);
+});
+
+test("departing and replayed docks cannot duplicate the directed cast",async () => {
+    const {classic,api} = connected();
+    classic.portraitDocks[1].deleting = true;
+    classic.portraitDocks.push({...classic.portraitDocks[0]});
+    await api.setDialogueVisible(true);
+    assert.deepEqual(api.getPresentation().cast.map(c=>c.id),["1"]);
+});

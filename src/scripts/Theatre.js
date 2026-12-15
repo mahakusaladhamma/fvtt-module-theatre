@@ -3519,10 +3519,8 @@ export class Theatre {
      * @params remote (Boolean) : Boolean indicating if this is being invoked remotely, or locally.
      */
     async injectLeftPortrait(imgPath, portName, imgId, optAlign, emotions, remote) {
-        if (!!this.getInsertById(imgId)) {
-            Logger.warn('ID "%s" already exists! Refusing to inject %s', false, imgId, portName);
-            return;
-        }
+        // A replayed enter event is idempotent.
+        if (this.getInsertById(imgId)) return;
         if (this.portraitDocks.length == 1) {
             // inject Right instread
             await this.injectRightPortrait(imgPath, portName, imgId, optAlign, emotions, remote);
@@ -3581,10 +3579,8 @@ export class Theatre {
      * @params remote (Boolean) : Boolean indicating if this is being invoked remotely, or locally.
      */
     async injectRightPortrait(imgPath, portName, imgId, optAlign, emotions, remote) {
-        if (!!this.getInsertById(imgId)) {
-            Logger.warn('ID "%s" already exists! Refusing to inject %s', false, imgId, portName);
-            return;
-        }
+        // A replayed enter event is idempotent.
+        if (this.getInsertById(imgId)) return;
         if (this.portraitDocks.length == 0) {
             // inject Left instread
             await this.injectLeftPortrait(imgPath, portName, imgId, optAlign, emotions, remote);
@@ -3640,7 +3636,6 @@ export class Theatre {
      *                     or null if there was nothing to remove.
      */
     removeInsertById(id, remote) {
-        name = name.toLowerCase();
         let toRemoveInsert, toRemoveTextBox;
         for (let insert of this.portraitDocks) {
             if (insert.imgId == id && !insert.deleting) {
@@ -4773,7 +4768,7 @@ export class Theatre {
         let navItem = this.getNavItemById(id);
         if (!navItem) {
             let actor = game.actors.get(actorId);
-            Theatre.addToNavBar(actor);
+            TheatreHelpers.addToNavBar(actor);
             navItem = this.getNavItemById(id);
         }
         if (!navItem) return;
@@ -6391,6 +6386,7 @@ export class Theatre {
      * @params actor (Actor) : The actor from which to add to the NavBar staging area.
      */
     static addToNavBar(actor) {
+        if (game.user.isGM && API.getPresentation) return API.stageActor(actor);
         return TheatreHelpers.addToNavBar(actor);
     }
 
@@ -6400,6 +6396,7 @@ export class Theatre {
      * @params actor (Actor) : The actor to remove from the NavBar staging area.
      */
     static removeFromNavBar(actor) {
+        if (game.user.isGM && API.getPresentation) return API.unstageActor(actor);
         return TheatreHelpers.removeFromNavBar(actor);
     }
 
@@ -6417,10 +6414,12 @@ export class Theatre {
      * @params actor (Actor) : The actor.
      */
     static isActorStaged(actor) {
+        if (game.user.isGM && API.getPresentation) return API.isActorStaged(actor);
         return TheatreHelpers.isActorStaged(actor);
     }
 
     static clearStage() {
+        if (game.user.isGM && API.getPresentation) return API.clearCast();
         return TheatreHelpers.clearStage();
     }
 

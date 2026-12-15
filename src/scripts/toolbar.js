@@ -24,11 +24,18 @@ export function toolbar(api, read) {
         refresh();
     });
     tools.append(panel);
-    panel.hidden = read().mode === "classic";
+    panel.hidden = false;
     const mode = el(panel,"select","");
     mode.setAttribute("aria-label","Presentation");
     for (const [value,name] of Object.entries(modes)) mode.add(new Option(name,value));
-    mode.onchange = () => run(() => api.setMode(mode.value));
+    mode.onchange = () => {
+        const selected = mode.value;
+        return run(async () => {
+            await api.setMode(selected);
+            if (!read().cast.length) stage.hidden = false;
+            refresh();
+        });
+    };
     const names = button(panel,"Names","signature",() => api.setNamesVisible(!read().names));
     const dialogue = button(panel,"Dialogue","comment",() => api.setDialogueVisible(!hasSpeech()));
     const focus = button(panel,"Highlight speaker","sun",() => api.setHighlight(!read().highlight));
@@ -62,6 +69,7 @@ export function toolbar(api, read) {
     function refresh() {
         const s = read();
         mode.value = s.mode;
+        focus.hidden = s.mode === "classic";
         for (const [b,on] of [[toggle,!panel.hidden],[names,s.names],[dialogue,hasSpeech()],[focus,s.highlight],[visible,s.visible]])
             b.setAttribute("aria-pressed",String(on));
         if (stage.hidden) return;
@@ -72,6 +80,7 @@ export function toolbar(api, read) {
             actors.add(new Option(prefix+a.name+" · "+a.id.slice(-4),a.id));
         }
         if (game.actors.has(id)) actors.value = id;
+        else if (s.focus || s.cast.length) actors.value = s.focus || s.cast[0].id;
     }
     refresh();
     return refresh;
