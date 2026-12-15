@@ -1,3 +1,7 @@
+## 3.8.0
+
+Customize the cast or individual actors with Neutral and Gothic themes, cropping, zoom, alignment, shadows, text and panel controls. Reset an actor to inherit the current cast defaults.
+
 ## 3.7.0
 
 Add the Director macro compendium and presentation snapshots. Includes 14 GM macros for staging, speaking, layout changes and controls. The original macro pack and API remain available.

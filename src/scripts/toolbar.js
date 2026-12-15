@@ -1,3 +1,4 @@
+import { appearance } from "./appearance.js";
 import { modes, el } from "./director.js";
 
 export function toolbar(api, read) {
@@ -34,7 +35,7 @@ export function toolbar(api, read) {
     button(panel,"Stage and speak","users",() => { stage.hidden = !stage.hidden; refresh(); });
     const visible = button(panel,"Visibility","eye",() => api.setVisible(!read().visible));
     button(panel,"Clear cast","broom",() => api.clearCast());
-    button(panel,"Settings","gear",() => game.settings.sheet.render(true));
+    button(panel,"Settings","gear",() => appearance(api, read));
     const actors = el(stage,"select","");
     actors.setAttribute("aria-label","World actor");
     button(stage,"Stage actor","plus",() => api.stageActor(actors.value));

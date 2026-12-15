@@ -1,3 +1,4 @@
+import { normalize, paint } from "./appearance.js";
 import { toolbar } from "./toolbar.js";
 export const modes = {
     classic: "Classic", cinematic: "Cinematic", "visual-novel": "Visual Novel",
@@ -45,6 +46,16 @@ export function createDirector(read, write) {
         return job;
     }
     return {
+        setAppearance: (values,ref=null) => edit(s => {
+            if (ref == null) {
+                s.appearance = values == null ? {} : {...s.appearance,...normalize(values)};
+                return;
+            }
+            const id = actorFor(ref).id;
+            s.overrides ??= {};
+            if (values == null) delete s.overrides[id];
+            else s.overrides[id] = {...s.overrides[id],...normalize(values)};
+        }),
         getPresentation: () => structuredClone(read()),
         clearDialogue: () => edit(s => {
             for (const c of s.cast) { delete c.text; delete c.reveal; }
@@ -98,14 +109,17 @@ export function render(root,s) {
     const profiles = s.mode.startsWith("profile");
     root.className = profiles ? "profiles" : "wide";
     const row = el(root,"div","cast");
+    const apply = (node,c) => paint(node,{...s.appearance,...s.overrides?.[c.id]});
     const talk = (parent,c) => {
         const box = el(parent,"div","speech");
+        apply(box,c);
         if (c.label) el(box,"strong","name",c.label);
         el(box,"div","words",c.text);
     };
     for (const c of s.cast) {
         const active = s.focus === c.id;
         const card = el(row,"div", "role" + (s.highlight && s.focus && !active ? " dim" : ""));
+        apply(card,c);
         const frame = el(card,"div","frame");
         const img = el(frame,"img","art");
         img.alt = "";

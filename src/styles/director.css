@@ -7,14 +7,14 @@
 #theatre-scene .cast { display:flex; align-items:end; justify-content:center; gap:1rem }
 #theatre-scene .role { min-width:0; flex:1; transition:filter .25s }
 #theatre-scene .dim { filter:brightness(.58) saturate(.65) }
-#theatre-scene .frame { position:relative; height:48vh; overflow:hidden }
-#theatre-scene img.art { width:100%; height:100%; object-fit:contain; object-position:50% 100%; background:none; border:none; box-shadow:none }
+#theatre-scene .frame { position:relative; height:var(--size); overflow:hidden }
+#theatre-scene img.art { width:100%; height:100%; object-fit:var(--fit); object-position:var(--origin); transform:scale(var(--zoom)); transform-origin:var(--origin); filter:var(--shadow); background:none; border:none; box-shadow:none }
 #theatre-scene .name { color:var(--accent); display:block; text-shadow:0 2px 4px #000; overflow-wrap:anywhere }
 #theatre-scene .frame .name { position:absolute; bottom:0; width:100%; text-align:center; background:var(--panel) }
-#theatre-scene .speech { background:var(--panel); padding:.75em 1.2em; border-radius:12px; max-height:22vh; overflow:auto; pointer-events:auto; white-space:pre-wrap; overflow-wrap:anywhere }
+#theatre-scene .speech { background:var(--panel); border:var(--edge); padding:.75em 1.2em; border-radius:12px; max-height:22vh; overflow:auto; pointer-events:auto; white-space:pre-wrap; overflow-wrap:anywhere }
 #theatre-scene.profiles .cast { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); max-height:60vh; overflow:auto }
 #theatre-scene.profiles .role { display:flex; gap:10px; align-items:center }
-#theatre-scene.profiles .frame { height:128px; flex:0 0 min(42%,128px) }
+#theatre-scene.profiles .frame { height:var(--compact); flex:0 0 min(42%,var(--compact)) }
 #theatre-scene.profiles .speech { min-width:0; flex:1 }
 
 #theatre-director { position:fixed; z-index:90; left:50%; transform:translateX(-50%); top:12px; max-width:94vw; pointer-events:auto; color:#f2eee5; font:14px system-ui }
@@ -29,3 +29,10 @@
 #theatre-director button i { margin:0 }
 #theatre-director button:is(:hover,[aria-pressed=true]) { color:#ffda99; background:#4a3e32 }
 .theatre-curtain #theatre-group { display:none !important }
+
+#theatre-appearance { background:#171d28; color:#f3f5fa; border:1px solid #736248; padding:20px; border-radius:14px; width:min(360px,92vw); max-height:85vh; overflow:auto }
+#theatre-appearance form { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+#theatre-appearance form > :is(select,div) { grid-column:1/-1 }
+#theatre-appearance label { display:grid; grid-template-columns:1fr 110px; align-items:center; margin:5px 0 }
+#theatre-appearance :is(input,select,button) { color:white; background:#303948; border:1px solid #ffffff24 }
+#theatre-appearance::backdrop { background:#0005 }
