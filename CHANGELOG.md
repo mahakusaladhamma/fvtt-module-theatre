@@ -1,3 +1,7 @@
+## 3.5.0
+
+Add four live presentation modes and shared or individual dialogue. Classic remains the initial layout. Use the module API after ready to stage and speak.
+
 ## 3.4.0
 
 Hide portrait labels by default and preserve transparent artwork. Adds fork update URLs and a version-gated release build for Foundry 14.

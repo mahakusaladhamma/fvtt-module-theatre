@@ -1,3 +1,4 @@
+import { install } from "./scripts/director.js";
 import API from "./scripts/API/api.js";
 import KHelpers from "./scripts/KHelpers.js";
 import { Theatre } from "./scripts/Theatre.js";
@@ -5,6 +6,8 @@ import CONSTANTS from "./scripts/constants/constants.js";
 import { registerKeybindings } from "./scripts/settings.js";
 import Logger from "./scripts/lib/Logger.js";
 import { setupSpotlightSearch } from "./scripts/spotlight-integration.js";
+
+install(API);
 
 /**
  * Concat helper
