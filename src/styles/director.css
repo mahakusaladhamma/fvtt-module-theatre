@@ -16,3 +16,16 @@
 #theatre-scene.profiles .role { display:flex; gap:10px; align-items:center }
 #theatre-scene.profiles .frame { height:128px; flex:0 0 min(42%,128px) }
 #theatre-scene.profiles .speech { min-width:0; flex:1 }
+
+#theatre-director { position:fixed; z-index:90; left:50%; transform:translateX(-50%); top:12px; max-width:94vw; pointer-events:auto; color:#f2eee5; font:14px system-ui }
+#theatre-director [hidden] { display:none !important }
+#theatre-director .tools, #theatre-director .cast-editor { background:#151922f5; border:1px solid #ffffff30; border-radius:12px; padding:5px; box-shadow:0 6px 16px #0005 }
+#theatre-director :is(.tools,.controls,.cast-editor) { display:flex; gap:4px; align-items:center; flex-wrap:wrap }
+#theatre-director .cast-editor { margin-top:5px; width:min(385px,94vw); margin-inline:auto }
+#theatre-director :is(select,textarea,button) { color:inherit; background:#272e39; border:0; border-radius:7px; margin:0; font:inherit; height:32px; width:auto }
+#theatre-director select { flex:1; min-width:125px; max-width:245px }
+#theatre-director textarea { height:64px; flex:1 0 80%; padding:6px; resize:vertical }
+#theatre-director button { width:32px; padding:0; display:grid; place-items:center; cursor:pointer }
+#theatre-director button i { margin:0 }
+#theatre-director button:is(:hover,[aria-pressed=true]) { color:#ffda99; background:#4a3e32 }
+.theatre-curtain #theatre-group { display:none !important }

@@ -1,3 +1,7 @@
+## 3.6.0
+
+Direct the cast from a collapsible GM toolbar. World settings synchronize mode, focus, visibility and dialogue, including on reconnect. Use the mask button to open the controls.
+
 ## 3.5.0
 
 Add four live presentation modes and shared or individual dialogue. Classic remains the initial layout. Use the module API after ready to stage and speak.

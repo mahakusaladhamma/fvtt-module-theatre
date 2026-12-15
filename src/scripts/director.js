@@ -1,3 +1,4 @@
+import { toolbar } from "./toolbar.js";
 export const modes = {
     classic: "Classic", cinematic: "Cinematic", "visual-novel": "Visual Novel",
     profile: "Profile", "profile-dialogue": "Profile Dialogue"
@@ -57,6 +58,15 @@ export function createDirector(read, write) {
                 ? (value ? "profile-dialogue" : "profile")
                 : (value ? "visual-novel" : "cinematic");
         }),
+        setVisible: value => edit(s => { s.visible = Boolean(value); }),
+        setHighlight: value => edit(s => { s.highlight = Boolean(value); }),
+        focusActor: ref => edit(s => { s.focus = ref == null ? null : stage(s,ref).id; }),
+        unstageActor: ref => edit(s => {
+            const id = s.cast.find(c => c.id === ref)?.id ?? actorFor(ref).id;
+            s.cast = s.cast.filter(c => c.id !== id);
+            if (s.focus === id) s.focus = null;
+        }),
+        clearCast: () => edit(s => { s.cast = []; s.focus = null; }),
         stageActor: ref => edit(s => { stage(s,ref); }),
         speak: (ref,{text,revealName}={}) => edit(s => {
             if (typeof text !== "string" || !text.trim()) throw Error("Enter dialogue first.");
@@ -78,6 +88,7 @@ export function el(parent, tag, cls, text) {
 
 export function render(root,s) {
     root.replaceChildren();
+    document.body.classList.toggle("theatre-curtain",!s.visible);
     document.body.classList.toggle("theatre-directed", s.mode !== "classic");
     if (s.mode === "classic" || !s.visible || !s.cast.length) return;
     const profiles = s.mode.startsWith("profile");
@@ -102,17 +113,18 @@ export function render(root,s) {
 }
 
 export function install(api) {
-    let root;
+    let root, refresh;
     const read = () => game.settings.get("theatre","direction");
     Hooks.once("init", () => game.settings.register("theatre","direction", {
         scope:"world", config:false, type:Object, default:initial,
-        onChange: s => { if (root) render(root,s); }
+        onChange: s => { if (root) render(root,s); refresh?.(); }
     }));
     Hooks.once("ready", () => {
         root = el(document.body,"section","");
         root.id = "theatre-scene";
         root.setAttribute("aria-live","polite");
         Object.assign(api,createDirector(read,s => game.settings.set("theatre","direction",s)));
+        if (game.user.isGM) refresh = toolbar(api,read);
         render(root,read());
     });
 }
