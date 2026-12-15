@@ -535,6 +535,19 @@ Hooks.on("getActorContextOptions", async (app, menuItems) => {
 
 // Fixed global singleton/global object
 let theatre = null;
+Hooks.once("init", () => {
+    game.settings.register("theatre", "showPortraitNames", {
+        name: "Show Theatre portrait names", scope: "world", type: Boolean, default: false, config: true,
+        onChange: visible => {
+            const stage = Theatre.instance;
+            for (const insert of stage?.portraitDocks ?? []) {
+                if (insert.label) insert.label.renderable = visible;
+            }
+            if (stage?.pixiCTX && stage.pixiToolTipCTX) stage._renderTheatre(performance.now());
+        }
+    });
+});
+
 Hooks.once("setup", () => {
     theatre = new Theatre();
 

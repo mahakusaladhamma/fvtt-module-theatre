@@ -1741,3 +1741,9 @@
     font-size: 16px;
   }
 }
+
+#theatre-dock, #theatre-dock canvas, #theatre-tooltip canvas {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}

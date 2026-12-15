@@ -1,3 +1,7 @@
+## 3.4.0
+
+Hide portrait labels by default and preserve transparent artwork. Adds fork update URLs and a version-gated release build for Foundry 14.
+
 ### 3.3.0
 - Migrate to ApplicationV2 and remove all the deprecation warnings
 

@@ -1788,7 +1788,7 @@ export class Theatre {
      * @private
      */
     _initTheatreToolTip() {
-        let app = new PIXI.Application({ width: 140, height: 140, transparent: true, antialias: true });
+        let app = new PIXI.Application({ width: 140, height: 140, backgroundAlpha: 0, antialias: true });
         let canvas = app.view;
 
         if (!canvas) {
@@ -2550,6 +2550,7 @@ export class Theatre {
             let label = new PIXI.Text(insert.name, textStyle);
             // save and stage our label
             label.theatreComponentName = "label";
+            label.renderable = game.settings.get("theatre", "showPortraitNames");
             insert.label = label;
             dockContainer.addChild(label);
             // initital positioning
