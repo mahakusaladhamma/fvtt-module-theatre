@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - run: node --test utils/director.test.mjs
-      - name: Build missing milestones in order
+      - name: Publish current build, verify assets and recover older releases
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -31,10 +31,11 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/vendor" gsap@3.13.0 @foundryvtt/foundryvtt-cli@1.1.0 --ignore-scripts
           publish() (
             sha="$1"
+            latest="$2"
             version=$(git show "$sha:src/module.json" | jq -r .version)
+            existing=false
             if gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
-              echo "Already published $version"
-              return 0
+              existing=true
             fi
             temp=$(mktemp -d)
             git archive "$sha" src utils package.json CHANGELOG.md LICENSE.txt | tar -x -C "$temp"
@@ -59,11 +60,27 @@ jobs:
           NODE
             zip -qr ../../module.zip . -x '*.map' '*/LOCK' '*/LOG' '*/LOG.old' 'packs/_source/*'
             cd ../..
+            unzip -tq module.zip
             unzip -p module.zip module.json | cmp - src/module.json
             awk '/^## / && ++n==2 {exit} {print}' CHANGELOG.md > notes.md
-            gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$sha" --title "Theatre $version" --notes-file notes.md module.zip src/module.json CHANGELOG.md
+            sha256sum module.zip src/module.json CHANGELOG.md | sed 's|  src/|  |' > SHA256SUMS
+            if [[ "$existing" == true ]]; then
+              gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir downloaded --pattern module.zip --pattern module.json --pattern CHANGELOG.md
+              cmp src/module.json downloaded/module.json
+              unzip -tq downloaded/module.zip
+              unzip -p downloaded/module.zip module.json | cmp - downloaded/module.json
+              return 0
+            fi
+            gh release create "v$version" --latest="$latest" --repo "$GITHUB_REPOSITORY" --target "$sha" --title "Theatre $version" --notes-file notes.md module.zip src/module.json CHANGELOG.md SHA256SUMS
+            gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir downloaded --pattern module.zip --pattern module.json --pattern CHANGELOG.md
+            (cd downloaded && sha256sum --check ../SHA256SUMS)
+            if [[ "$latest" == true ]]; then
+              echo "Foundry manifest: $(jq -r .manifest src/module.json)" >> "$GITHUB_STEP_SUMMARY"
+            fi
           )
-          # The fork had no workflow runs when these milestones landed.
-          for sha in ad1ebe5d2cc46ba9f4af2d857be6dc9068a62267 56ad88110875868d5c4c9ee88fd808b8b5f2ee58 7ed2a90a5b77b7951d3923defb1fc3240cabf70f 1a4340d1b5077347dd653558b508955bbb1fcb8e 57edcb5aaefab72ea8a2caa817e241ceb1104987 "$GITHUB_SHA"; do
-            publish "$sha"
+          current=$(jq -r .version src/module.json)
+          publish "$GITHUB_SHA" true
+          # Never move Foundry's latest URL backwards when restoring old versions.
+          for sha in ad1ebe5d2cc46ba9f4af2d857be6dc9068a62267 56ad88110875868d5c4c9ee88fd808b8b5f2ee58 7ed2a90a5b77b7951d3923defb1fc3240cabf70f 1a4340d1b5077347dd653558b508955bbb1fcb8e 57edcb5aaefab72ea8a2caa817e241ceb1104987; do
+            if [[ "$(git show "$sha:src/module.json" | jq -r .version)" != "$current" ]]; then publish "$sha" false; fi
           done

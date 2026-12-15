@@ -35,7 +35,7 @@ Other methods include `getPresentation()`, `setHighlight(bool)`, `setVisible(boo
 
 Run `node --test utils/director.test.mjs`. On a staging world check the GM and a player without actor ownership, switching layouts, reconnecting, revealing and hiding names, and returning to Classic. Verify installation and updating from a previous fork release before promoting 4.0.
 
-The Theatre release workflow publishes missing milestones in order. Enable Actions on the fork and run it manually on master for recovery. For future releases bump both version fields, update the versioned download URL, prepend changelog notes and use a commit subject starting with `Release `. Development commits do not publish.
+The Theatre release workflow publishes the current build first, verifies the downloaded assets and restores missing historical milestones without changing Latest. Enable Actions on the fork and run it manually on master for recovery. For future releases bump both version fields, update the versioned download URL, prepend changelog notes and use a commit subject starting with `Release `. Development commits do not publish.
 
 ---
 
