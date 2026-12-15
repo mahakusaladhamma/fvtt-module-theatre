@@ -2,30 +2,53 @@ name: Theatre release
 on:
   push:
     branches: [master]
-    paths: [src/module.json]
+    paths: [src/module.json, .github/workflows/main.yml]
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: theatre-publish
+  cancel-in-progress: false
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release ')
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release '))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci --legacy-peer-deps
-      - run: node --test
-      - run: npm run build
-      - name: Package and check all manifest entries
+      - run: node --test utils/director.test.mjs
+      - name: Build missing milestones in order
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          npm install --prefix "$RUNNER_TEMP/vendor" gsap@3.13.0 --ignore-scripts
-          cd dist/theatre
-          mkdir -p greensock/dist
-          cp "$RUNNER_TEMP/vendor/node_modules/gsap/dist/"{gsap,PixiPlugin,ScrollToPlugin,SplitText}.min.js greensock/dist/
-          cp ../../CHANGELOG.md .
-          for f in ../../LICENSE*; do if test -f "$f"; then cp "$f" .; fi; done
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/vendor" gsap@3.13.0 @foundryvtt/foundryvtt-cli@1.1.0 --ignore-scripts
+          publish() (
+            sha="$1"
+            version=$(git show "$sha:src/module.json" | jq -r .version)
+            if gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null 2>&1; then
+              echo "Already published $version"
+              return 0
+            fi
+            temp=$(mktemp -d)
+            git archive "$sha" src utils package.json CHANGELOG.md LICENSE.txt | tar -x -C "$temp"
+            cd "$temp"
+            mkdir -p dist/theatre
+            cp -R src/. dist/theatre/
+            # Historical bundles relied on Vite to resolve this extension.
+            sed -i 's|constants/constants"|constants/constants.js"|' dist/theatre/scripts/lib/Logger.js
+            ln -s "$RUNNER_TEMP/vendor/node_modules" node_modules
+            if test -f utils/director-pack.mjs; then node utils/director-pack.mjs; fi
+            cd dist/theatre
+            mkdir -p greensock/dist
+            cp "$RUNNER_TEMP/vendor/node_modules/gsap/dist/"{gsap,PixiPlugin,ScrollToPlugin,SplitText}.min.js greensock/dist/
+            cp ../../{CHANGELOG.md,LICENSE.txt} .
           node - <<'NODE'
           const m = require('./module.json');
           if (m.id !== 'theatre' || m.version !== require('../../package.json').version ||
@@ -34,13 +57,13 @@ jobs:
               m.download !== m.manifest.replace('latest/download/module.json','download/v'+m.version+'/module.zip')) throw Error('Invalid release manifest');
           for (const p of [...m.scripts,...m.esmodules,...m.styles,...m.languages.map(l=>l.path),...m.packs.map(p=>p.path+'/CURRENT')]) require('fs').accessSync(p);
           NODE
-          zip -qr ../../module.zip . -x '*.map' '*/LOCK'
-          cd ../..
-          unzip -p module.zip module.json | cmp - src/module.json
-      - name: Publish completed version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=$(node -p "require('./src/module.json').version")
-          awk '/^## / && ++n==2 {exit} {print}' CHANGELOG.md > notes.md
-          gh release create "v$version" --target "$GITHUB_SHA" --title "Theatre $version" --notes-file notes.md module.zip src/module.json CHANGELOG.md
+            zip -qr ../../module.zip . -x '*.map' '*/LOCK' '*/LOG' '*/LOG.old' 'packs/_source/*'
+            cd ../..
+            unzip -p module.zip module.json | cmp - src/module.json
+            awk '/^## / && ++n==2 {exit} {print}' CHANGELOG.md > notes.md
+            gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$sha" --title "Theatre $version" --notes-file notes.md module.zip src/module.json CHANGELOG.md
+          )
+          # The fork had no workflow runs when these milestones landed.
+          for sha in ad1ebe5d2cc46ba9f4af2d857be6dc9068a62267 56ad88110875868d5c4c9ee88fd808b8b5f2ee58 7ed2a90a5b77b7951d3923defb1fc3240cabf70f 1a4340d1b5077347dd653558b508955bbb1fcb8e 57edcb5aaefab72ea8a2caa817e241ceb1104987 "$GITHUB_SHA"; do
+            publish "$sha"
+          done

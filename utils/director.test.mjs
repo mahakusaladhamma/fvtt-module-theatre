@@ -42,3 +42,50 @@ test("permissions, recovery and mode pairs",async () => {
     await api.clearCast();
     assert.deepEqual(read().cast,[]);
 });
+
+test("each layout renders the correct speakers, text and portrait styles", async () => {
+    const {api,read} = scene();
+    const node = () => ({
+        children:[],style:{setProperty(k,v){this[k]=v;}},
+        append(child){this.children.push(child);},replaceChildren(){this.children=[];}
+    });
+    globalThis.document = {body:{classList:{toggle(){}}},createElement:node};
+    const root = node();
+    const all = n => [n,...n.children.flatMap(all)];
+    const by = cls => all(root).filter(n => n.className === cls);
+    await api.setAppearance({theme:"Gothic",zoom:120});
+    await api.setAppearance({zoom:999,crop:true},"1");
+    await api.speak("Guest",{text:"Hello"});
+    await api.speak("Visitor",{text:"<b>Welcome</b>"});
+    for (const [mode,count] of [["profile",0],["cinematic",0],["profile-dialogue",2],["visual-novel",1]]) {
+        await api.setMode(mode);
+        render(root,read());
+        assert.equal(by("speech").length,count);
+        assert.equal(by("art").length,2);
+        assert.equal(by("name").length,0);
+        assert.equal(by("role dim")[0].style["--zoom"],2.5);
+        assert.equal(by("role")[0].style["--zoom"],1.2);
+    }
+    assert.equal(by("words")[0].textContent,"<b>Welcome</b>");
+    await api.setAppearance(null,"Guest");
+    await api.setVisible(false);
+    render(root,read());
+    assert.equal(root.children.length,0);
+    await api.setVisible(true);
+    await api.clearDialogue();
+    render(root,read());
+    assert.equal(by("speech").length,0);
+    assert.equal(by("role dim")[0].style["--zoom"],1.2);
+    await api.setMode("classic");
+    render(root,read());
+    assert.equal(root.children.length,0);
+});
+
+test("rejected writes do not leave a partial stage",async () => {
+    const {api,read} = scene();
+    await assert.rejects(api.setAppearance({background:"invalid"}));
+    assert.deepEqual(read(),initial);
+    await api.stageActor("1");
+    api.getPresentation().cast.pop();
+    assert.equal(read().cast.length,1);
+});

@@ -5,3 +5,6 @@ FUNDING.yml export-ignore
 README.md export-ignore
 preview.jpg export-ignore
 patchnotes.md export-ignore
+
+src/packs/** -text
+src/packs/_source/**/*.json text eol=lf

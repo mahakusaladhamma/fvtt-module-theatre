@@ -1,3 +1,46 @@
+# Theatre — cinematic direction
+
+This fork keeps the module ID `theatre`. Use only one installation. Back up your world before testing. The manifest targets Foundry 14. Live multiplayer validation is pending.
+
+After the first successful [release](https://github.com/mahakusaladhamma/fvtt-module-theatre/releases), install from [module.json](https://github.com/mahakusaladhamma/fvtt-module-theatre/releases/latest/download/module.json) and enable libWrapper and socketlib. For a manual install, extract module.zip directly into Data/modules/theatre so module.json sits at the top level.
+
+## Directing a scene
+
+1. As GM, open the masks button at the top of the screen. Classic uses the existing Theatre Inserts stage. The four new modes share a separate cast.
+2. Select Cinematic or Profile for silent scenes. Visual Novel shows the focused actor's line. Profile Dialogue keeps each actor's last line beside their portrait.
+3. Open the people button, choose a world actor, then add, remove or focus them. Type a line and press Ctrl+Enter. Sending from this panel enables dialogue. The API respects the current mode.
+4. The signature toggles labels for the entire directed cast, including previous reveal overrides. Classic has a separate world setting for portrait names. Neither control masks chat, actor permissions, file paths or other modules. Use neutral filenames for secret NPCs.
+5. The eye hides the presentation without clearing it. The broom clears the directed cast and lines. Settings and cast persist for reconnects. Coordinate between GMs to avoid concurrent changes.
+6. Use the gear to apply global or actor-specific appearance changes. Reset removes the selected scope's overrides. Use transparent PNG or WebP art in the Theatre base insert or actor portrait.
+
+## GM macros
+
+Use the Theatre • Director pack or run this after Foundry is ready. Actor references accept world actor IDs, unique names or actor documents.
+
+```js
+const t = game.modules.get("theatre").api;
+await t.setMode("visual-novel");
+await t.setNamesVisible(false);
+await t.setDialogueVisible(true);
+await t.stageActor("Guest");
+await t.focusActor("Guest");
+await t.speak("Guest", {text: "Welcome.", revealName: false});
+await t.setAppearance({theme: "Gothic", opacity: 85});
+await t.setAppearance({zoom: 120, x: 50, y: 30, crop: true}, "Guest");
+```
+
+Other methods include `getPresentation()`, `setHighlight(bool)`, `setVisible(bool)`, `clearDialogue()`, `unstageActor(ref)`, `clearCast()` and `setAppearance(null, ref)`. The original `clearStage()` is for Classic.
+
+## Release checks
+
+Run `node --test utils/director.test.mjs`. On a staging world check the GM and a player without actor ownership, switching layouts, reconnecting, revealing and hiding names, and returning to Classic. Verify installation and updating from a previous fork release before promoting 4.0.
+
+The Theatre release workflow publishes missing milestones in order. Enable Actions on the fork and run it manually on master for recovery. For future releases bump both version fields, update the versioned download URL, prepend changelog notes and use a commit subject starting with `Release `. Development commits do not publish.
+
+---
+
+## Upstream documentation
+
 # Theatre
 
 ![Latest Release Download Count](https://img.shields.io/github/downloads/League-of-Foundry-Developers/fvtt-module-theatre/latest/module.zip?color=2b82fc&label=DOWNLOADS&style=for-the-badge) [![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Ftheatre&colorB=006400&style=for-the-badge)](https://forge-vtt.com/bazaar#package=theatre) ![Foundry Core Compatible Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2FLeague-of-Foundry-Developers%2Ffvtt-module-theatre%2Fmaster%2Fsrc%2Fmodule.json&label=Foundry%20Version&query=$.compatibility.verified&colorB=orange&style=for-the-badge) ![Latest Version](https://img.shields.io/badge/dynamic/json.svg?url=https%3A%2F%2Fraw.githubusercontent.com%2FLeague-of-Foundry-Developers%2Ffvtt-module-theatre%2Fmaster%2Fsrc%2Fmodule.json&label=Latest%20Release&prefix=v&query=$.version&colorB=red&style=for-the-badge) [![Foundry Hub Endorsements](https://img.shields.io/endpoint?logoColor=white&url=https%3A%2F%2Fwww.foundryvtt-hub.com%2Fwp-json%2Fhubapi%2Fv1%2Fpackage%2Ftheatre%2Fshield%2Fendorsements&style=for-the-badge)](https://www.foundryvtt-hub.com/package/theatre/) ![GitHub all releases](https://img.shields.io/github/downloads/League-of-Foundry-Developers/fvtt-module-theatre/total?style=for-the-badge)
