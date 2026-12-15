@@ -239,3 +239,79 @@ test("cinematic keeps nodes across focus, moves, exits and interrupted curtain",
     assert.ok(curtain.cancelled && !row.hidden);
     assert.equal(animations.filter(a=>a.duration===450).length,2);
 });
+
+test("hidden Classic stage keeps all three saved actors before socket sync", async () => {
+    scene();
+    game.actors.push({id:"3",name:"Third",img:"three.webp"});
+    const instance = {portraitDocks:[]};
+    let state = {...initial,visible:false,focus:"2",cast:game.actors.map(a=>({id:a.id,image:a.img}))};
+    const api = createDirector(()=>state,async s=>{state=structuredClone(s);},classicBridge({instance}));
+    await api.setMode("cinematic");
+    assert.equal(state.mode,"cinematic");
+    assert.equal(state.visible,false);
+    assert.deepEqual(state.cast.map(c=>c.id),["1","2","3"]);
+    assert.equal(state.focus,"2");
+    await api.setVisible(true);
+    assert.equal(state.visible,true);
+    assert.equal(state.cast.length,3);
+    await api.clearCast();
+    assert.equal(state.cast.length,0);
+});
+
+test("Classic snapshot does not recover portraits after a live stage was cleared", () => {
+    scene();
+    const instance = {portraitDocks:[{imgId:"theatre-1"}]};
+    const bridge = classicBridge({instance});
+    assert.deepEqual(bridge.snapshot().ids,["1"]);
+    instance.portraitDocks = [];
+    assert.deepEqual(bridge.snapshot([{id:"1"}]).ids,[]);
+});
+
+import { install } from "../src/scripts/director.js";
+test("hidden stage preview is GM-local, keeps the cast and never writes visibility",async () => {
+    scene();
+    const hooks = {}, nodes = [];
+    globalThis.Hooks = {once:(key,handler)=>{hooks[key]=handler;}};
+    globalThis.window = {addEventListener(){}};
+    globalThis.Option = class {constructor(text,value){this.value=value;}};
+    const node = () => {
+        const n = {
+            children:[],attributes:{},style:{setProperty(){}},
+            classList:{toggle(){},add(){},remove(){}},
+            addEventListener(){},setAttribute(key,v){this.attributes[key]=v;},
+            append(child){this.children.push(child);},add(child){this.append(child);},
+            get firstElementChild(){return this.children[0];},replaceChildren(){this.children=[];}
+        };
+        nodes.push(n);
+        return n;
+    };
+    globalThis.document = {body:node(),createElement:node};
+    game.i18n = {lang:"en"};
+    let state = {...initial,visible:false,cast:[{id:"1",image:"hidden.png"}]};
+    let writes = 0, onChange;
+    game.settings = {
+        register:(m,k,s)=>{onChange=s.onChange;},
+        get:(m,k)=>k==="direction" ? state : false,
+        async set(m,k,value){writes++; state=value;onChange(value);}
+    };
+    const api={};
+    install(api,classicBridge({instance:{portraitDocks:[]}}));
+    hooks.init();
+    hooks.ready();
+    const root=nodes.find(n=>n.id==="theatre-scene");
+    const mode=nodes.find(n=>n.attributes["aria-label"]==="Presentation");
+    mode.value="visual-novel";
+    await mode.onchange();
+    assert.equal(state.mode,"visual-novel");
+    assert.equal(state.cast.length,1);
+    assert.equal(root.children.length,0);
+    const count=writes;
+    await nodes.find(n=>n.title==="Preview locally").onclick();
+    assert.equal(root.children[0].children.length,1);
+    assert.equal(writes,count);
+    assert.equal(state.visible,false);
+    await api.setVisible(true);
+    assert.equal(state.visible,true);
+    await api.setVisible(false);
+    assert.equal(root.children.length,0);
+});

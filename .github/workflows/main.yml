@@ -81,6 +81,6 @@ jobs:
           current=$(jq -r .version src/module.json)
           publish "$GITHUB_SHA" true
           # Never move Foundry's latest URL backwards when restoring old versions.
-          for sha in ad1ebe5d2cc46ba9f4af2d857be6dc9068a62267 56ad88110875868d5c4c9ee88fd808b8b5f2ee58 7ed2a90a5b77b7951d3923defb1fc3240cabf70f 1a4340d1b5077347dd653558b508955bbb1fcb8e 57edcb5aaefab72ea8a2caa817e241ceb1104987 31ba195768ab33e525da2d7fdaf50db06debcce1; do
+          for sha in ad1ebe5d2cc46ba9f4af2d857be6dc9068a62267 56ad88110875868d5c4c9ee88fd808b8b5f2ee58 7ed2a90a5b77b7951d3923defb1fc3240cabf70f 1a4340d1b5077347dd653558b508955bbb1fcb8e 57edcb5aaefab72ea8a2caa817e241ceb1104987 31ba195768ab33e525da2d7fdaf50db06debcce1 8046aeb4ff5cda2982caf5cbc483036163340c3f; do
             if [[ "$(git show "$sha:src/module.json" | jq -r .version)" != "$current" ]]; then publish "$sha" false; fi
           done

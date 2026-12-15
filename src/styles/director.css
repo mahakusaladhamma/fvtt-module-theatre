@@ -59,3 +59,13 @@ body.theatre-modern-controls :is(.theatre-control-group,.theatre-control-button-
 @media (prefers-reduced-motion: reduce) {
     #theatre-scene .role, #theatre-scene.cinematic .role { transition:none }
 }
+
+#theatre-director .curtain-status {
+    display:flex; flex:1 0 100%; align-items:center; justify-content:space-between;
+    gap:10px; padding:4px 6px; background:#392c22; color:#ffdfaa; border-radius:8px;
+}
+#theatre-director .curtain-status button {
+    display:flex; width:auto; padding:0 10px; gap:6px; background:#f3ce91; color:#20180e;
+}
+#theatre-director .curtain-status button:first-of-type { background:#283041; color:#fff }
+#theatre-director .curtain-status button[aria-pressed=true] { outline:2px solid #efc98e }

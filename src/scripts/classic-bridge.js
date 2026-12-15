@@ -4,10 +4,17 @@ export function classicBridge(Theatre, addNavigation = actor => Theatre.addToNav
     const key = id => "theatre-" + id;
     const actorId = value => value?.startsWith("theatre-") ? value.slice(8) : null;
     const active = () => (Theatre.instance?.portraitDocks ?? []).filter(d => !d.deleting);
-    function snapshot() {
+    let hadDocks = false;
+    function snapshot(saved = []) {
         const ids = active().map(d => actorId(d.imgId));
+        // Classic PIXI docks are transient. During startup there may be no
+        // live containers yet, even though the world still has a cast.
+        if (Theatre.instance?.portraitDocks?.length) hadDocks = true;
+        if (!hadDocks) {
+            for (const card of saved) ids.push(card.id);
+        }
         const focus = actorId(Theatre.instance?.speakingAs);
-        return {ids:[...new Set(ids.filter(id => id && game.actors.get(id)))],focus};
+        return {ids:[...new Set(ids.filter(id => id && game.actors.get(id)))],focus,restoring:!hadDocks};
     }
     async function reconcile(s) {
         const classic = Theatre.instance;

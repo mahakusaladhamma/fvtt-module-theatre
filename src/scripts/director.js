@@ -35,7 +35,7 @@ export function createDirector(read, write, bridge) {
             const s = structuredClone(read());
             const wasClassic = bridge && s.mode === "classic";
             if (wasClassic) {
-                const {ids,focus} = bridge.snapshot();
+                const {ids,focus,restoring} = bridge.snapshot(s.cast);
                 const previous = s.cast;
                 s.cast = [];
                 for (const id of ids) {
@@ -43,7 +43,7 @@ export function createDirector(read, write, bridge) {
                     const last = previous.find(c => c.id === id);
                     if (last?.text) Object.assign(card,{text:last.text,reveal:last.reveal});
                 }
-                s.focus = ids.includes(focus) ? focus : null;
+                s.focus = ids.includes(focus) ? focus : restoring && ids.includes(s.focus) ? s.focus : null;
                 s.names = game.settings?.get("theatre","showPortraitNames") ?? s.names;
             }
             change(s);
@@ -152,9 +152,18 @@ export function render(root,s) {
 export function install(api,bridge) {
     let root, refresh;
     const read = () => game.settings.get("theatre","direction");
+    let preview = false;
+    function draw(s) {
+        if (s.visible || !game.user.isGM) preview = false;
+        // A local preview must not inject Classic PIXI actors over the socket.
+        // Fall back to the stored portraits until Classic has live containers.
+        const fallback = preview && s.mode === "classic" && !bridge.snapshot().ids.length;
+        if (root) render(root,preview ? {...s,visible:true,mode:fallback ? "cinematic" : s.mode} : s);
+        refresh?.(preview);
+    }
     Hooks.once("init", () => game.settings.register("theatre","direction", {
         scope:"world", config:false, type:Object, default:initial,
-        onChange: s => { if (root) render(root,s); refresh?.(); }
+        onChange: draw
     }));
     Hooks.once("ready", () => {
         root = el(document.body,"section","");
@@ -163,19 +172,21 @@ export function install(api,bridge) {
         Object.assign(api,createDirector(read,async s => {
             await game.settings.set("theatre","direction",s);
             // An unchanged world setting does not necessarily fire onChange.
-            render(root,s);
-            refresh?.();
+            draw(s);
         },bridge));
         if (game.user.isGM) {
             api.addToNavBar = actor => api.stageActor(actor);
             api.removeFromNavBar = actor => api.unstageActor(actor);
             api.isActorStaged = actor => read().mode === "classic"
-                ? bridge.snapshot().ids.includes(actor?.id)
+                ? bridge.snapshot(read().cast).ids.includes(actor?.id)
                 : read().cast.some(card => card.id === actor?.id);
             api.clearStage = () => api.clearCast();
         }
-        if (game.user.isGM) refresh = toolbar(api,read);
-        render(root,read());
+        if (game.user.isGM) refresh = toolbar(api,read,() => {
+            preview = !preview;
+            draw(read());
+        });
+        draw(read());
         document.body.classList.add("theatre-modern-controls");
     });
 }

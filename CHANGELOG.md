@@ -1,3 +1,10 @@
+## 3.8.3 – Hidden stage and Classic recovery
+
+- Show a persistent hidden-stage indicator with the cast count, a local GM preview and an explicit action to show the scene to everyone. Mode changes respect the curtain.
+- Retain saved world actors while Classic is still waiting for its initial docks. Never restore an explicitly cleared cast.
+- Skip solo startup sync requests, ignore self replies and distinguish an empty Classic stage from a manual resync timeout.
+- Focus the dialogue input when a blank line is submitted.
+
 ## 3.8.2 – Stage Interaction & Cinematic Polish
 
 - Drop world actors from the Actors directory onto the GM toolbar in any mode. Cancel or drop outside to dismiss.

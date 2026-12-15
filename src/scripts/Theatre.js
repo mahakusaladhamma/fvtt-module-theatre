@@ -128,7 +128,9 @@ export class Theatre {
             this._resizeListenerBound = true;
         }
         // request a resync if needed
-        this._sendResyncRequest("any");
+        // Only another connected client can supply a Classic snapshot.
+        if (Array.from(game.users).some(user => user.active && user.id !== game.user.id))
+            this._sendResyncRequest("any");
         this._initialized = true;
     }
 
@@ -682,6 +684,16 @@ export class Theatre {
             data.narrator = this.isNarratorActive;
         }
 
+        if (type !== "players") {
+            window.clearTimeout(this.resync.timeoutId);
+            this.resync.type = type;
+            this.resync.timeoutId = window.setTimeout(() => {
+                if (type === "any") Logger.debug("No active Classic stage responded to startup sync.");
+                else Logger.warn("Classic resync timed out", false);
+                this.resync.timeoutId = null;
+            }, 5000);
+        }
+
         theatreSocket.executeForEveryone("processEvent", {
             senderId: game.user.id,
             type: "reqresync",
@@ -689,13 +701,6 @@ export class Theatre {
             data: data,
         });
 
-        if (type != "players") {
-            this.resync.type = type;
-            this.resync.timeoutId = window.setTimeout(() => {
-                Logger.log("RESYNC REQUEST TIMEOUT");
-                this.resync.timeoutId = null;
-            }, 5000);
-        }
     }
 
     /**
@@ -714,10 +719,11 @@ export class Theatre {
      * @private
      */
     _processResyncRequest(type, senderId, data) {
+        if (senderId === game.user.id) return;
         Logger.debug("Processing resync request");
         // If the dock is not active, no need to send anything
         if (type == "any" && this.dockActive <= 0 && !this.isNarratorActive) {
-            Logger.warn("OUR DOCK IS NOT ACTIVE, Not responding to reqresync");
+            Logger.debug("No active Classic stage to share.");
             return;
         } else if (type == "gm" && !game.user.isGM) {
             return;
@@ -750,7 +756,7 @@ export class Theatre {
     _processResyncEvent(type, senderId, data) {
         Logger.debug("Processing resync event %s :", type, data, game.users.get(senderId));
         // if we're resyncing and it's us that's the target
-        if (this.resync.timeoutId && (data.targetid == game.user.id || ("gm" == this.resync.type) == type)) {
+        if (this.resync.timeoutId && data.targetid === game.user.id && (this.resync.type !== "gm" || type === "gm")) {
             // drop all other resync responses, first come, first process
             window.clearTimeout(this.resync.timeoutId);
             this.resync.timeoutId = null;
