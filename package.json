@@ -2,7 +2,7 @@
     "name": "theatre",
     "title": "Theatre Inserts",
     "description": "Theater Inserts with a visual novel style made for heavy roleplay scenes",
-    "version": "3.6.0",
+    "version": "3.7.0",
     "main": "module.js",
     "license": "SEE LICENSE IN LICENSE",
     "private": true,
@@ -59,7 +59,7 @@
         "not IE 11"
     ],
     "scripts": {
-        "build": "node ./utils/clean.mjs && vite build",
+        "build": "node ./utils/clean.mjs && vite build && node utils/director-pack.mjs",
         "build:watch": "node ./utils/clean.mjs && vite build --watch --mode development",
         "build:watchWithDb": "node ./utils/clean.mjs && npm run build:db && vite build --watch --mode development",
         "dev": "vite serve",

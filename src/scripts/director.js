@@ -45,6 +45,10 @@ export function createDirector(read, write) {
         return job;
     }
     return {
+        getPresentation: () => structuredClone(read()),
+        clearDialogue: () => edit(s => {
+            for (const c of s.cast) { delete c.text; delete c.reveal; }
+        }),
         setMode: mode => edit(s => {
             if (!Object.hasOwn(modes, mode)) throw Error("Unknown Theatre mode");
             s.mode = mode;

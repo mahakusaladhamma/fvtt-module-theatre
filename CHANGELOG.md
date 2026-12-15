@@ -1,3 +1,7 @@
+## 3.7.0
+
+Add the Director macro compendium and presentation snapshots. Includes 14 GM macros for staging, speaking, layout changes and controls. The original macro pack and API remain available.
+
 ## 3.6.0
 
 Direct the cast from a collapsible GM toolbar. World settings synchronize mode, focus, visibility and dialogue, including on reconnect. Use the mask button to open the controls.
